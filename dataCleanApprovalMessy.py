@@ -9,11 +9,11 @@ Data Cleaning Objectives
 1. Identify missing values. (/)
 2. Remove duplicate records. (/)
 3. Remove unnecessary whitespace (/).
-4. Standardize capitalization (up next).
-5. Standardize categorical values.
+4. Standardize capitalization (/).
+5. Standardize categorical values (look into this, you may have done it).
 6. Correct inconsistent data types.
-7. Standardize currency formatting.
-8. Standardize date formats.
+7. Standardize currency formatting (up next).
+8. Standardize date formats (/).
 9. Validate relationships between datasets.
 10. Identify logical date inconsistencies.
 11. Investigate financial discrepancies.
@@ -116,3 +116,38 @@ not_uppercase = dfApprovalMessy[text_cols].apply(
 )
 print(not_uppercase)
 print("All string values are uppercase:", not not_uppercase.any())
+
+#Date columns are SubmittedDate and DecisionDate
+#Convert them to datetime format to standardize date format
+dfApprovalMessy['SubmittedDate'] = pd.to_datetime(dfApprovalMessy['SubmittedDate'])
+dfApprovalMessy['DecisionDate'] = pd.to_datetime(dfApprovalMessy['DecisionDate'])
+
+#Verify the changes
+print(dfApprovalMessy[['ApprovalID','SubmittedDate', 'DecisionDate' ]])
+
+#Seems that record ApprovalID 16 is duplicate, and approvalID 18 DecisionDate and Submit Date are reversed, lets fix
+#Lets drop approvalID 16 with incorrect SubmittedDate and DecisionDate
+#where the submitted date is 00:00:00.000046312 and decisions date is 00:00:00.000046318
+bad_duplicate = (
+    dfApprovalMessy['ApprovalID'].eq(16)
+    & dfApprovalMessy['SubmittedDate'].eq(pd.Timestamp('1970-01-01 00:00:00.000046312'))
+    & dfApprovalMessy['DecisionDate'].eq(pd.Timestamp('1970-01-01 00:00:00.000046318'))
+)
+dfApprovalMessy = dfApprovalMessy.drop(index=dfApprovalMessy.index[bad_duplicate])
+
+#Now lets reverse SubmittedDate and DecisionDate for ApprovalID 18
+dfApprovalMessy.loc[dfApprovalMessy['ApprovalID'] == 18, ['SubmittedDate', 'DecisionDate']] = dfApprovalMessy.loc[dfApprovalMessy['ApprovalID'] == 18, ['DecisionDate', 'SubmittedDate']].values
+
+#Verify the changes for ApprovalID 16
+print(dfApprovalMessy.loc[
+    dfApprovalMessy['ApprovalID'] == 16,
+    ['ApprovalID','SubmittedDate', 'DecisionDate']
+])
+
+print(dfApprovalMessy.loc[
+    dfApprovalMessy['ApprovalID'] == 18,
+    ['ApprovalID','SubmittedDate', 'DecisionDate']
+])
+
+#Verify the changes
+print(dfApprovalMessy[['ApprovalID','SubmittedDate', 'DecisionDate' ]])
