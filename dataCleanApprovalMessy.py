@@ -10,7 +10,7 @@ Data Cleaning Objectives
 2. Remove duplicate records. (/)
 3. Remove unnecessary whitespace (/).
 4. Standardize capitalization (/).
-5. Standardize categorical values (look into this, you may have done it).
+5. Standardize categorical values (/).
 6. Correct inconsistent data types.
 7. Standardize currency formatting (up next).
 8. Standardize date formats (/).
@@ -36,9 +36,8 @@ print(dfApprovalMessy[dfApprovalMessy['ApproverID'].isnull() | dfApprovalMessy['
 #however, it is pending, so decision date should be null
 #for missing approverID, after flagging, we discovered its ID
 #I will now fill in the missing approverID with the discovered ID
-dfApprovalMessy.loc[dfApprovalMessy['ApproverID'].isnull(), 'ApproverID'] = 'EMP-2103'
-dfApprovalMessy.loc[dfApprovalMessy['DecisionDate'].isnull(), 'DecisionDate'] = '2026-11-12'
-
+dfApprovalMessy.loc[dfApprovalMessy['ApprovalID'] == 27,'ApproverID'] = 'EMP-2103'
+dfApprovalMessy.loc[dfApprovalMessy['ApprovalID'] == 27,'DecisionDate'] = '2026-11-12'
 
 #Verify that the missing approverID has been filled
 #lets print approverID for the row with ApprovalID 27 and decision date
@@ -64,8 +63,13 @@ dfApprovalMessy.loc[
     'ApprovalStatus'
 ] = 'Approved'
 
-# Replace missing rejection reasons with empty strings.
+# Remove the obsolete rejection reason
+dfApprovalMessy.loc[
+    dfApprovalMessy['ApprovalID'] == 20,
+    'RejectionReason'
+] = ''
 
+# Replace remaining missing rejection reasons
 dfApprovalMessy['RejectionReason'] = (
     dfApprovalMessy['RejectionReason'].fillna('')
 )
@@ -81,9 +85,15 @@ print(dfApprovalMessy.loc[
 print(dfApprovalMessy.isnull().sum())
 
 #Now lets look for duplicate records
-print('Any duplicate rows? ' + str(dfApprovalMessy[dfApprovalMessy.duplicated()]))
+duplicates = dfApprovalMessy[
+    dfApprovalMessy.duplicated(
+        subset=['ApprovalID'],
+        keep=False
+    )
+]
+print(duplicates)
+print("No duplicate ApprovalIDs:", duplicates.empty)
 
-#No duplicate rows found
 #lets clear whitespace from string columns
 text_cols = dfApprovalMessy.select_dtypes(include="object").columns
 dfApprovalMessy[text_cols] = dfApprovalMessy[text_cols].apply(
@@ -117,37 +127,136 @@ not_uppercase = dfApprovalMessy[text_cols].apply(
 print(not_uppercase)
 print("All string values are uppercase:", not not_uppercase.any())
 
-#Date columns are SubmittedDate and DecisionDate
-#Convert them to datetime format to standardize date format
-dfApprovalMessy['SubmittedDate'] = pd.to_datetime(dfApprovalMessy['SubmittedDate'])
-dfApprovalMessy['DecisionDate'] = pd.to_datetime(dfApprovalMessy['DecisionDate'])
 
-#Verify the changes
-print(dfApprovalMessy[['ApprovalID','SubmittedDate', 'DecisionDate' ]])
+# Investigate original date values for duplicated IDs
+print(duplicates[
+    ['ApprovalID', 'SubmittedDate', 'DecisionDate']
+])
 
-#Seems that record ApprovalID 16 is duplicate, and approvalID 18 DecisionDate and Submit Date are reversed, lets fix
-#Lets drop approvalID 16 with incorrect SubmittedDate and DecisionDate
-#where the submitted date is 00:00:00.000046312 and decisions date is 00:00:00.000046318
+# Convert date columns to datetime format
+dfApprovalMessy['SubmittedDate'] = pd.to_datetime(
+    dfApprovalMessy['SubmittedDate']
+)
+
+dfApprovalMessy['DecisionDate'] = pd.to_datetime(
+    dfApprovalMessy['DecisionDate']
+)
+
+# Verify the changes
+print(dfApprovalMessy[['ApprovalID', 'SubmittedDate', 'DecisionDate']])
+
+
+# PART E - Identify logical date inconsistencies
+invalid_dates = dfApprovalMessy[
+    dfApprovalMessy['DecisionDate'] <
+    dfApprovalMessy['SubmittedDate']
+]
+
+print("Records with logical date inconsistencies:")
+print(invalid_dates)
+
+
+# Remove the confirmed duplicate ApprovalID 16
 bad_duplicate = (
     dfApprovalMessy['ApprovalID'].eq(16)
-    & dfApprovalMessy['SubmittedDate'].eq(pd.Timestamp('1970-01-01 00:00:00.000046312'))
-    & dfApprovalMessy['DecisionDate'].eq(pd.Timestamp('1970-01-01 00:00:00.000046318'))
+    & dfApprovalMessy['SubmittedDate'].eq(
+        pd.Timestamp('1970-01-01 00:00:00.000046312')
+    )
+    & dfApprovalMessy['DecisionDate'].eq(
+        pd.Timestamp('1970-01-01 00:00:00.000046318')
+    )
 )
-dfApprovalMessy = dfApprovalMessy.drop(index=dfApprovalMessy.index[bad_duplicate])
 
-#Now lets reverse SubmittedDate and DecisionDate for ApprovalID 18
-dfApprovalMessy.loc[dfApprovalMessy['ApprovalID'] == 18, ['SubmittedDate', 'DecisionDate']] = dfApprovalMessy.loc[dfApprovalMessy['ApprovalID'] == 18, ['DecisionDate', 'SubmittedDate']].values
+dfApprovalMessy = dfApprovalMessy.drop(
+    index=dfApprovalMessy.index[bad_duplicate]
+)
 
-#Verify the changes for ApprovalID 16
+
+# Identify incorrect dates for ApprovalID 18
+incorrect_date = (
+    (dfApprovalMessy['ApprovalID'] == 18)
+    &
+    (dfApprovalMessy['DecisionDate'] <
+     dfApprovalMessy['SubmittedDate'])
+)
+
+dfApprovalMessy.loc[
+    incorrect_date,
+    ['SubmittedDate', 'DecisionDate']
+] = dfApprovalMessy.loc[
+    incorrect_date,
+    ['DecisionDate', 'SubmittedDate']
+].values
+
+# Verify the changes for ApprovalID 16
 print(dfApprovalMessy.loc[
     dfApprovalMessy['ApprovalID'] == 16,
-    ['ApprovalID','SubmittedDate', 'DecisionDate']
+    ['ApprovalID', 'SubmittedDate', 'DecisionDate']
 ])
 
+
+# Verify the changes for ApprovalID 18
 print(dfApprovalMessy.loc[
     dfApprovalMessy['ApprovalID'] == 18,
-    ['ApprovalID','SubmittedDate', 'DecisionDate']
+    ['ApprovalID', 'SubmittedDate', 'DecisionDate']
 ])
 
-#Verify the changes
-print(dfApprovalMessy[['ApprovalID','SubmittedDate', 'DecisionDate' ]])
+
+# PART E - Final logical date validation
+invalid_dates = dfApprovalMessy[
+    dfApprovalMessy['DecisionDate'] <
+    dfApprovalMessy['SubmittedDate']
+]
+
+print("Remaining logical date inconsistencies:")
+print(invalid_dates)
+
+print("No reversed dates remaining:", invalid_dates.empty)
+
+
+# Display final results
+print(dfApprovalMessy[['ApprovalID', 'SubmittedDate', 'DecisionDate']])
+
+# Final duplicate validation
+duplicates = dfApprovalMessy[
+    dfApprovalMessy.duplicated(
+        subset=['ApprovalID'],
+        keep=False
+    )
+]
+
+print("Remaining duplicate ApprovalIDs:")
+print(duplicates)
+
+print("No duplicate ApprovalIDs:", duplicates.empty)
+
+
+#Now its time to standardize categorical variables
+#categorical variables include,ApprovalStatus & ApproverDepartment
+
+#lets first look at ApprovalStatus distinct values
+print(dfApprovalMessy['ApprovalStatus'].unique())
+
+#Also lets look at ApprovalStatus padding
+print(dfApprovalMessy['ApprovalStatus'].str.strip().unique())
+
+
+print(dfApprovalMessy['ApproverDepartment'].unique())
+
+#Also lets look at ApprovedDepartment padding
+print(dfApprovalMessy['ApproverDepartment'].str.strip().unique())
+
+#Count Categorical Values 
+print(dfApprovalMessy['ApprovalStatus'].value_counts())
+
+print(dfApprovalMessy['ApproverDepartment'].value_counts())
+
+#Validate ApprovalStatus against valid values
+valid_statuses = ['APPROVED', 'REJECTED', 'PENDING']
+
+invalid_statuses = dfApprovalMessy[
+    ~dfApprovalMessy['ApprovalStatus'].isin(valid_statuses)
+]
+
+print(invalid_statuses)
+print("All approval statuses valid:", invalid_statuses.empty)
