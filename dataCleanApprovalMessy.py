@@ -12,10 +12,10 @@ Data Cleaning Objectives
 4. Standardize capitalization (/).
 5. Standardize categorical values (/).
 6. Correct inconsistent data types.
-7. Standardize currency formatting (up next).
+7. Standardize currency formatting (/).
 8. Standardize date formats (/).
-9. Validate relationships between datasets.
-10. Identify logical date inconsistencies.
+9. Validate relationships between datasets (up next).
+10. Identify logical date inconsistencies(/).
 11. Investigate financial discrepancies.
 """
 
@@ -260,3 +260,25 @@ invalid_statuses = dfApprovalMessy[
 
 print(invalid_statuses)
 print("All approval statuses valid:", invalid_statuses.empty)
+
+
+#Now its time to standardize currency formatting
+#The field for that is ApprovalLimit
+#Remove padding from ApprovalLimit
+dfApprovalMessy['ApprovalLimit'] = (
+    dfApprovalMessy['ApprovalLimit'].astype('string').str.strip()
+)
+#Now after removing padding, let's standardize the currency formatting
+dfApprovalMessy['ApprovalLimit'] = (
+    dfApprovalMessy['ApprovalLimit']
+    .replace({r'\$': '', ',': ''}, regex=True)
+    .astype(float)
+)
+
+#lets make sure each ApprovalLimit is now a float with two decimal places
+dfApprovalMessy['ApprovalLimit'] = dfApprovalMessy['ApprovalLimit'].round(2)
+
+# Validate the results
+print(dfApprovalMessy['ApprovalLimit'].dtype)
+print(dfApprovalMessy['ApprovalLimit'].isna().sum())
+print(dfApprovalMessy['ApprovalLimit'].head(10))
