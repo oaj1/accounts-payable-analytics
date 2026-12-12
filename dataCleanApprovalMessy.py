@@ -11,12 +11,11 @@ Data Cleaning Objectives
 3. Remove unnecessary whitespace (/).
 4. Standardize capitalization (/).
 5. Standardize categorical values (/).
-6. Correct inconsistent data types.
+6. Correct inconsistent data types(/).
 7. Standardize currency formatting (/).
 8. Standardize date formats (/).
-9. Validate relationships between datasets (up next).
 10. Identify logical date inconsistencies(/).
-11. Investigate financial discrepancies.
+11. Investigate financial discrepancies (/).
 """
 
 
@@ -282,3 +281,60 @@ dfApprovalMessy['ApprovalLimit'] = dfApprovalMessy['ApprovalLimit'].round(2)
 print(dfApprovalMessy['ApprovalLimit'].dtype)
 print(dfApprovalMessy['ApprovalLimit'].isna().sum())
 print(dfApprovalMessy['ApprovalLimit'].head(10))
+
+
+#now I'm going to standardize the ApprovalLimit field to decimal format 
+#with two decimal places. as its currency
+formattedApprovalLimit = dfApprovalMessy['ApprovalLimit'].map(
+    lambda x: f"{x:.2f}"
+)
+print(formattedApprovalLimit)
+
+#check data types in excel file 
+print(dfApprovalMessy.dtypes)
+
+# STEP 6 - Standardize inconsistent data types
+
+# Identify columns that should contain strings
+string_cols = [
+    'ApproverID',
+    'ApproverDepartment',
+    'ApprovalStatus',
+    'RejectionReason'
+]
+
+# Convert columns to string data type
+dfApprovalMessy[string_cols] = (
+    dfApprovalMessy[string_cols].astype('string')
+)
+
+# Verify data types
+print(dfApprovalMessy.dtypes)
+
+# Verify conversions have not introduced missing values
+print(dfApprovalMessy.isnull().sum())
+
+print(dfApprovalMessy.loc[
+    dfApprovalMessy['ApprovalStatus'] == 'REJECTED',
+    ['ApprovalID', 'ApprovalStatus', 'RejectionReason']
+])
+
+
+#approvalID rejection status is missing, however, the reason is for missing supporting documentation, I'll manually add
+dfApprovalMessy.loc[
+    dfApprovalMessy['ApprovalID'] == 22,
+    'RejectionReason'
+] = 'MISSING SUPPORTING DOCUMENTATION'
+
+print(dfApprovalMessy.loc[
+    dfApprovalMessy['ApprovalID'] == 22,
+    ['ApprovalID','ApprovalStatus','RejectionReason']
+])
+
+# Export the cleaned Approvals dataset
+dfApprovalMessy.to_excel(
+    'Approvals_Dataset_Cleaned.xlsx',
+    index=False
+)
+
+print("Cleaned Approvals dataset successfully exported.")
