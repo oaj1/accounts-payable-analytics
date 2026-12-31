@@ -8,8 +8,8 @@ Data Cleaning Objectives
 
 1. Profile the dataset and inspect data types. (/)
 2. Identify and investigate missing values. (/)
-3. Remove unnecessary whitespace. ()
-4. Standardize capitalization. ()
+3. Remove unnecessary whitespace. (/)
+4. Standardize capitalization. (/)
 5. Standardize categorical values. ()
 6. Correct inconsistent data types. ()
 7. Standardize currency formatting. ()
@@ -100,12 +100,42 @@ duplicateInvoices = dfInvoiceMessy.loc[
 print('Repeated invoice numbers after dropping duplicates')
 print(duplicateInvoices.to_string(index=False))
 
+
+
+#now lets go through each column and row and make sure to remove any unnecessary whitespace
+def count_padded(df):
+    return df.map(lambda x: isinstance(x, str) and x != x.strip()).sum()
+
+# Remove leading and trailing whitespace from all text values
+print('Padded values before:')
+print(count_padded(dfInvoiceMessy))
+
+dfInvoiceMessy = dfInvoiceMessy.applymap(lambda x: x.strip() if isinstance(x, str) else x)
+
+print('Padded values after:')
+print(count_padded(dfInvoiceMessy))
+
+#now lets standardize capitalization for all text columns
+def count_not_upper(df):
+    return df.map(lambda x: isinstance(x, str) and x != x.upper()).sum()
+
+# Standardize capitalization for all text columns
+print('Values not in uppercase before:')
+print(count_not_upper(dfInvoiceMessy))
+
+dfInvoiceMessy = dfInvoiceMessy.applymap(lambda x: x.upper() if isinstance(x, str) else x)
+
+print('Values not in uppercase after:')
+print(count_not_upper(dfInvoiceMessy))
+
 """
 Data Cleaning Session Recap
 
 Completed Objectives:
 1. Profile the dataset and inspect data types.
 2. Identify and investigate missing values.
+3. Remove unnecessary whitespace.
+4. Standardize capitalization.
 9. Identify and resolve duplicate records.
 10. Perform initial primary key uniqueness validation.
 
@@ -119,18 +149,24 @@ Key Findings and Resolutions:
 - Removed the duplicate invoice record, retaining the first occurrence.
 - Verified that no duplicate invoice numbers remain.
 - Dataset now contains 30 records.
+- Removed leading and trailing whitespace from one Status value and
+  one ExpenseCategory value.
+- Converted all text values to uppercase (30 values changed in each of
+  Status and ExpenseCategory).
+- Status now has 3 distinct values and ExpenseCategory has 11.
 
 Outstanding Issues:
 - VendorID 9999 requires referential integrity validation.
 - Amount requires permanent conversion to a numeric data type.
 - InvoiceDate, ReceivedDate, and DueDate require datetime conversion.
-- Status and ExpenseCategory require standardization.
+  At least one raw row stores dates as Excel serial numbers (e.g. 46294).
+- Status and ExpenseCategory values still need to be confirmed as part
+  of categorical standardization.
 - Primary key uniqueness should be revalidated after cleaning.
 - Duplicate detection should be repeated after text standardization.
 - Mean imputation was performed before duplicate removal.
+- Replace deprecated DataFrame.applymap calls with DataFrame.map.
 
 Next Session:
-- Objective 3: Remove unnecessary whitespace.
-- Objective 4: Standardize capitalization.
 - Objective 5: Standardize categorical values.
 """
