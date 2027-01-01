@@ -10,7 +10,7 @@ Data Cleaning Objectives
 2. Identify and investigate missing values. (/)
 3. Remove unnecessary whitespace. (/)
 4. Standardize capitalization. (/)
-5. Standardize categorical values. ()
+5. Standardize categorical values. (/)
 6. Correct inconsistent data types. ()
 7. Standardize currency formatting. ()
 8. Standardize date formats. ()
@@ -167,6 +167,48 @@ Outstanding Issues:
 - Mean imputation was performed before duplicate removal.
 - Replace deprecated DataFrame.applymap calls with DataFrame.map.
 
-Next Session:
-- Objective 5: Standardize categorical values.
+
 """
+
+#now to standardize categorical variables
+# Standardize categorical variables
+dfInvoiceMessy['Status'] = (
+    dfInvoiceMessy['Status'].str.strip().str.upper()
+)
+
+dfInvoiceMessy['ExpenseCategory'] = (
+    dfInvoiceMessy['ExpenseCategory'].str.strip().str.upper()
+)
+
+#lets check that the categorical variables have been standardized
+print('Distinct Status values:')
+print(dfInvoiceMessy['Status'].unique())
+print('Distinct ExpenseCategory values:')
+print(dfInvoiceMessy['ExpenseCategory'].unique())
+
+
+#Now its time to correct any inconsistent datatypes
+# Remove currency formatting and convert to numeric
+dfInvoiceMessy['Amount'] = pd.to_numeric(
+    dfInvoiceMessy['Amount'].astype(str)
+    .str.replace('$', '', regex=False)
+    .str.replace(',', '', regex=False),
+    errors='coerce'
+)
+
+# Standardize date columns
+dfInvoiceMessy['InvoiceDate'] = pd.to_datetime(
+    dfInvoiceMessy['InvoiceDate'], format='mixed', errors='coerce'
+)
+
+dfInvoiceMessy['ReceivedDate'] = pd.to_datetime(
+    dfInvoiceMessy['ReceivedDate'], format='mixed', errors='coerce'
+)
+
+dfInvoiceMessy['DueDate'] = pd.to_datetime(
+    dfInvoiceMessy['DueDate'], format='mixed', errors='coerce'
+)
+
+# Verify data types
+print(dfInvoiceMessy.dtypes)
+print(dfInvoiceMessy.isna().sum())
